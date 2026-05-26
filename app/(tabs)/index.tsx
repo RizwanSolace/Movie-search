@@ -1,98 +1,143 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// import { View, Text, StyleSheet } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
 
-export default function HomeScreen() {
+// export default function HomeScreen() {
+//   return (
+//     <View style={styles.container}>
+//       <Text style={styles.title}>Hello Rizwan 🚀</Text>
+//       <Text style={styles.subtitle}>
+//         My first React Native Expo App
+//       </Text>
+//     </View>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   container: {
+//     flex: 1,
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//     backgroundColor: '#0f172a',
+//   },
+//   title: {
+//     fontSize: 32,
+//     fontWeight: 'bold',
+//     color: 'white',
+//   },
+//   subtitle: {
+//     fontSize: 18,
+//     color: '#cbd5e1',
+//     marginTop: 10,
+//   },
+// });
+//
+import { useCallback, useEffect } from 'react';
+import {
+  View,
+  Image,
+  FlatList,
+  ActivityIndicator,
+  Text,
+  Pressable,
+} from 'react-native';
+import {images} from "@/constants/images";
+import {icons} from "@/constants/icons";
+import useFetch from '@/services/useService';
+import { fetchMovies, TMDB_CONFIG } from '@/services/api';
+import { useRouter } from 'expo-router';
+import {searchcountry} from '@/services/appwrite';
+
+
+
+
+export default function Index() {
+  const router = useRouter();
+  const fetchMovieList = useCallback(() => {
+    return fetchMovies({
+      query: "",
+    })
+  }, []);
+  const {data:movies,loading:moviesLoading,error:moviesError,fetchData}=useFetch<Movie[]>(fetchMovieList, false)
+
+  useEffect(() => {
+    
+    const timeoutId = setTimeout(() => {
+      fetchData();
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [fetchData]);
+
+  useEffect(() => {
+    if(movies?.[0]){
+      searchcountry("India", movies[0])
+    }
+  }, [movies])
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
+    <View className="flex-1 px-5">
+      <Image source={images.bg} className="absolute w-full z-0"/>
+
+      {moviesLoading ? (
+        <ActivityIndicator size="large" color="#fff" className="mt-10"/>
+      ) : moviesError ? (
+        <Text className="text-red-500 mt-10">Failed to load movies</Text>
+      ) : (
+        <FlatList
+          data={movies ?? []}
+          keyExtractor={(movie) => movie.id.toString()}
+          numColumns={2}
+          showsVerticalScrollIndicator={false}
+          columnWrapperStyle={{ justifyContent: "space-between" }}
+          contentContainerStyle={{ paddingBottom: 20 }}
+          ListHeaderComponent={
+            <>
+              <Image source={icons.logo} className="w-40 h-40 mt-10 self-center"/>
+              {/* <View className="mt-10">
+                <SearchBar
+                  placeholder="Search movies"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                />
+              </View> */}
+              <Text className="text-black-200 text-lg font-bold mb-4 mt-8">
+                Popular Movies
+              </Text>
+            </>
+          }
+          ListEmptyComponent={
+            <Text className="text-gray-400 text-center mt-20">
+              No movies found.
+            </Text>
+          }
+          renderItem={({ item: movie }) => (
+            <Pressable
+              className="mb-6"
+              style={{ width: "48%" }}
+              onPress={() => router.push(`/movie/${movie.id}`)}
+            >
+              <Image
+                source={{
+                  uri: movie.poster_path
+                    ? `${TMDB_CONFIG.image_base_url}${movie.poster_path}`
+                    : "https://placehold.co/500x750/1a1a1a/ffffff.png?text=No+Poster",
+                }}
+                className="w-full rounded-lg bg-dark-200"
+                style={{ aspectRatio: 2 / 3 }}
+                resizeMode="cover"
               />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+              <Text className="text-white-400 font-semibold mt-2" numberOfLines={1}>
+                {movie.title}
+              </Text>
+              <Text className="text-gray-400 text-sm mt-1">
+                {movie.release_date?.split("-")[0] || "N/A"}
+              </Text>
+              <Text className="text-yellow-400 text-sm mt-1">
+                Rating: {movie.vote_average?.toFixed(1) || "N/A"}
+              </Text>
+            </Pressable>
+          )}
+        />
+      )}
+            </View>
+  )
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});

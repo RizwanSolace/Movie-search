@@ -1,112 +1,148 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { icons } from '@/constants/icons';
+import { useRouter } from 'expo-router';
+import {
+  ActivityIndicator,
+  Pressable,
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import useFetch from '@/services/useService';
+import { fetchMovies, TMDB_CONFIG } from '@/services/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { updateSearchCount } from '@/services/appwrite';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
 
-export default function TabTwoScreen() {
+
+const Explore = () => {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+  const lastTrackedQuery = useRef("");
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  
+const fetchMovieList = useCallback(() => {
+  return fetchMovies({
+    query: searchQuery.trim(),
+  })
+}, [searchQuery]);
+
+const {data:movies,loading:moviesLoading,error:moviesError,fetchData}=useFetch<Movie[]>(fetchMovieList, false)
+
+useEffect(() => {
+  if (!hasSearchQuery) {
+    return;
+  }
+
+  const timeoutId = setTimeout(() => {
+    fetchData().then((fetchedMovies) => {
+      const query = searchQuery.trim();
+
+      if (
+        !query ||
+        !fetchedMovies?.[0] ||
+        lastTrackedQuery.current === query.toLowerCase()
+      ) {
+        return;
+      }
+
+      lastTrackedQuery.current = query.toLowerCase();
+      updateSearchCount(query, fetchedMovies[0]);
+    });
+  }, 500);
+
+  return () => clearTimeout(timeoutId);
+}, [fetchData, hasSearchQuery, searchQuery]);
+
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
+    <SafeAreaView className="flex-1 px-5" edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1"
+      >
+      <View className="flex-row items-center bg-dark-200 rounded-full px-4 py-2 w-full mt-4">
+        <Image source={icons.search} className="w-5 h-5 mr-2"/>
+        <TextInput
+          placeholder="Search movies"
+          placeholderTextColor="#6b7280"
+          className="flex-1 text-white bg-purple-200 rounded-full px-4 py-2"
+          style={{ minHeight: 44 }}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
         />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
-  );
+      </View>
+      {hasSearchQuery && moviesLoading ? (
+        <ActivityIndicator size="large" color="#fff" className="mt-10" />
+      ) : hasSearchQuery && moviesError ? (
+        <Text className="text-red-500 mt-10">Failed to load movies</Text>
+      ) : null}
+     {
+        !hasSearchQuery && (
+          <View className="items-center mt-10">
+            <Image source={icons.logo} className="w-40 h-40"/>
+            <Text className="text-gray-400 text-lg mt-4">Start searching for movies</Text>
+          </View>
+        )
+
+     }
+     {hasSearchQuery && !moviesLoading && (movies?.length ?? 0) === 0 && (
+        <View className="items-center mt-10">
+          <Image source={icons.search} className="w-20 h-20"/>
+          <Text className="text-gray-400 text-lg mt-4">
+            No results found for {searchQuery.trim()}
+          </Text>
+        </View>
+      )}
+      {hasSearchQuery && !moviesLoading && (movies?.length ?? 0) > 0 && (
+     <Text className="text-white text-lg font-bold mb-4 mt-8">
+         Search Results for {searchQuery.trim()}
+      </Text>
+      )}
+      
+      <FlatList
+        data={hasSearchQuery ? movies ?? [] : []}
+        keyExtractor={(movie) => movie.id.toString()}
+        numColumns={2}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        columnWrapperStyle={{ justifyContent: "space-between" }}
+        contentContainerStyle={{ paddingBottom: 120 }}
+        renderItem={({ item: movie }) => (
+          <Pressable
+            className="w-1/2 px-2 mb-4"
+            onPress={() => router.push(`/movie/${movie.id}`)}
+          >
+            <Image
+              source={{
+                uri: movie.poster_path
+                  ? `${TMDB_CONFIG.image_base_url}${movie.poster_path}`
+                  : "https://via.placeholder.com/500x750?text=No+Image",
+              }}
+              className="w-full rounded-lg"
+              style={{ aspectRatio: 2 / 3 }}
+              resizeMode="cover"
+            />
+              <Text className="text-white-400 font-semibold mt-2" numberOfLines={1}>
+                {movie.title}
+              </Text>
+              <Text className="text-gray-400 text-sm mt-1">
+                {movie.release_date?.split("-")[0] || "N/A"}
+              </Text>
+              <Text className="text-yellow-400 text-sm mt-1">
+                Rating: {movie.vote_average?.toFixed(1) || "N/A"}
+              </Text>
+          </Pressable>
+        )}
+      />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  )
 }
 
-const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-});
+export default Explore

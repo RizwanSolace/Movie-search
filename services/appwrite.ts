@@ -4,14 +4,30 @@ import { TMDB_CONFIG } from './api';
 export const DATABASE_ID = process.env.EXPO_PUBLIC_APPWRITE_DATABASE_ID || "";
 export const COLLECTION_ID = process.env.EXPO_PUBLIC_APPWRITE_COLLECTION_ID || "";
 export const PROJECT_ID = process.env.EXPO_PUBLIC_APPWRITE_PROJECT_ID || "";
-const client = new Client()
-    .setEndpoint(process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT || "")
-    .setProject(PROJECT_ID);
-const database = new Databases(client);
+
+let database: Databases | null = null;
+
+// Initialize Appwrite safely with extra error handling
+try {
+  if (DATABASE_ID && PROJECT_ID && process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT) {
+    const client = new Client()
+      .setEndpoint(process.env.EXPO_PUBLIC_APPWRITE_ENDPOINT)
+      .setProject(PROJECT_ID);
+    
+    database = new Databases(client);
+  }
+} catch (error) {
+  console.warn('Appwrite initialization warning:', error instanceof Error ? error.message : 'Unknown error');
+}
 
 type SearchCountDocument = Models.Document & TrendingMovie;
 
 export const updateSearchCount = async (query: string, movie?: Movie) => {
+    if (!database) {
+        console.warn('Appwrite not initialized, skipping search count update');
+        return null;
+    }
+
     const searchterm = query.trim().toLowerCase();
 
     if (!searchterm || !movie) {
@@ -64,9 +80,29 @@ export const updateSearchCount = async (query: string, movie?: Movie) => {
                     : "",
             }
         );
-    } catch {
+    } catch (error) {
+        console.warn('Failed to update search count:', error);
         return null;
     }
 };
+export const getTrendingSearches = async () : Promise<TrendingMovie[]> => {
+    if (!database) {
+        console.warn('Appwrite not initialized, returning empty trending list');
+        return [];
+    }
 
+    try {
+        const result = await database.listDocuments<SearchCountDocument>(
+            DATABASE_ID,
+            COLLECTION_ID,
+            [Query.orderDesc("count"), Query.limit(5)]
+        );
+        return result.documents as unknown as TrendingMovie[];
+    }
+    catch (error) {
+        console.warn('Failed to get trending searches:', error);
+        return [];
+    }
+}
 export const searchcountry = updateSearchCount;
+export const gettrendingsearches = getTrendingSearches;

@@ -7,11 +7,13 @@
     "icon": "./assets/images/logo.png",
     "scheme": "mobilemovieapp",
     "userInterfaceStyle": "automatic",
+    
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "newArchEnabled": true,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -19,13 +21,13 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.rizwan25.mobilemovieapp"
     },
     "web": {
       "output": "static",
       "favicon": "./assets/images/logo.png",
-       "bundler": "metro"
-
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",
@@ -43,8 +45,13 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "8fd420e6-8c0c-4dce-861d-80d39996470b"
+      }
     }
   }
 }

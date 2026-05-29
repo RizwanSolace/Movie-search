@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +15,7 @@ import useFetch from '@/services/useService';
 import { fetchMovies, TMDB_CONFIG } from '@/services/api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { updateSearchCount } from '@/services/appwrite';
+import SearchBar from '../SearchBar';
 
 
 
@@ -65,16 +65,11 @@ useEffect(() => {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-      <View className="flex-row items-center bg-dark-200 rounded-full px-4 py-2 w-full mt-4">
-        <Image source={icons.search} className="w-5 h-5 mr-2"/>
-        <TextInput
+      <View className="mt-4">
+        <SearchBar
           placeholder="Search movies"
-          placeholderTextColor="#6b7280"
-          className="flex-1 text-white bg-purple-200 rounded-full px-4 py-2"
-          style={{ minHeight: 44 }}
           value={searchQuery}
           onChangeText={setSearchQuery}
-          returnKeyType="search"
         />
       </View>
       {hasSearchQuery && moviesLoading ? (
@@ -86,7 +81,7 @@ useEffect(() => {
         !hasSearchQuery && (
           <View className="items-center mt-10">
             <Image source={icons.logo} className="w-40 h-40"/>
-            <Text className="text-gray-400 text-lg mt-4">Start searching for movies</Text>
+            <Text className="text-black-400 text-lg mt-4">Start searching for movies</Text>
           </View>
         )
 
@@ -100,7 +95,7 @@ useEffect(() => {
         </View>
       )}
       {hasSearchQuery && !moviesLoading && (movies?.length ?? 0) > 0 && (
-     <Text className="text-white text-lg font-bold mb-4 mt-8">
+     <Text className="text-black-400 text-lg font-bold mb-4 mt-8">
          Search Results for {searchQuery.trim()}
       </Text>
       )}

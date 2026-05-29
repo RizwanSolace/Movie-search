@@ -9,6 +9,10 @@ export const TMDB_CONFIG = {
     }
 }
 export const fetchMovies = async ({query}: { query: string }): Promise<Movie[]> => {
+    if (!API_KEY) {
+        throw new Error("Missing EXPO_PUBLIC_API_KEY");
+    }
+
     const endpoint = query?`${TMDB_CONFIG.base_url}/search/movie?query=${encodeURIComponent(query)}`: `${TMDB_CONFIG.base_url}/discover/movie?sort_by=popularity.desc`;
     try {
         const response = await fetch(endpoint, {
@@ -16,12 +20,29 @@ export const fetchMovies = async ({query}: { query: string }): Promise<Movie[]> 
             headers: TMDB_CONFIG.headers
         });
         const data = await response.json();
-        return data.results;
+        if (!response.ok) {
+            throw new Error(data?.status_message ?? "Failed to fetch movies");
+        }
+
+        return data.results ?? [];
     }
     catch (error) {
         console.error("Error fetching movies:", error);
         throw error;
     }
+}
+
+export const fetchMovieDetails = async (movieId: string): Promise<MovieDetails> => {
+    const response = await fetch(`${TMDB_CONFIG.base_url}/movie/${movieId}`, {
+        method: 'GET',
+        headers: TMDB_CONFIG.headers
+    });
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch movie details");
+    }
+
+    return response.json();
 }
 // const url = 'https://api.themoviedb.org/3/authentication';
 // const options = {
